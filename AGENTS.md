@@ -12,7 +12,7 @@ MyLink는 LinkedIn의 프로필 중심 경험과 디자인 흐름을 참고해 �
 
 ## Product Direction
 
-MyLink는 단순 링크 모음 페이지가 아니라, 개인의 정체성과 활동을 보여주는 프로필 허브를 지향한다.
+MyLink는 단순 링크 모음 페이지가 아니라, 개발자의 정체성과 활동을 보여주는 개발자 특화 프로필 허브를 지향한다.
 디자인은 LinkedIn처럼 신뢰감 있고 업무 친화적인 인상을 참고하되, 직접적인 복제는 피하고 독자적인 UI로 구현한다.
 
 ## Core Features
@@ -32,10 +32,27 @@ MyLink는 단순 링크 모음 페이지가 아니라, 개인의 정체성과 �
 - 링크 삭제
 - 사용자별 링크 데이터 관리
 
+### Project Portfolio
+
+- 프로젝트 카드 생성
+- GitHub API 기반 공개 repository 후보 조회
+- 공개할 repository 선택 및 프로젝트 카드 저장
+- 프로젝트 카드 목록 조회
+- 프로젝트 카드 수정
+- 프로젝트 카드 삭제
+- 프로젝트별 GitHub/데모 링크 연결
+- 사용자별 프로젝트 데이터 관리
+
+### MyPage
+
+- 공개 프로필과 소유자 관리 화면을 분리
+- 로그인 사용자는 MyPage에서만 프로필, 링크, 프로젝트, 통계를 수정/관리
+- 공개 프로필은 방문자용 읽기 화면으로 유지
+
 ### Authentication
 
-- 회원가입
-- 로그인
+- Google 소셜 로그인 기반 회원가입
+- Google 소셜 로그인
 - 로그인한 사용자 기준 개인 데이터 분리
 
 ### Statistics and Deployment
@@ -46,8 +63,9 @@ MyLink는 단순 링크 모음 페이지가 아니라, 개인의 정체성과 �
 ## Development Principles
 
 - 확정된 핵심 스택은 Next.js, Firebase, Vercel이다.
-- 세부 패키지, UI 라이브러리, Firebase 구성 방식은 추후 결정한다.
-- 세부 구현 방식이 정해지기 전까지는 특정 보조 라이브러리에 강하게 결합된 구조를 만들지 않는다.
+- 인증은 Firebase Authentication의 Google 소셜 로그인만 사용한다.
+- 디자인 컴포넌트는 shadcn/ui를 최대한 활용하되, 최종 화면에서는 MyLink만의 변주를 적용한다.
+- 세부 구현 방식이 정해지기 전까지는 확정된 범위 밖의 보조 라이브러리에 강하게 결합된 구조를 만들지 않는다.
 - 구현 시 기존 코드 스타일과 폴더 구조가 생기면 그 패턴을 우선 따른다.
 - 사용자 데이터는 계정 단위로 분리되는 것을 전제로 설계한다.
 - 반응형 UI는 초기부터 고려한다.
@@ -74,6 +92,7 @@ MyLink는 단순 링크 모음 페이지가 아니라, 개인의 정체성과 �
 - 허용 type 예시: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`, `build`, `ci`
 - AI 에이전트의 로컬 설정, 캐시, 대화 기록, 임시 파일은 커밋하지 않는다.
 - 단, `AGENTS.md`와 `CLAUDE.md`는 프로젝트에서 의도적으로 공유하는 공통 작업 지침이므로 커밋 대상에 포함할 수 있다.
+- 커밋 전 `git diff --cached`와 커밋 메시지를 한 번 더 검수해 AI 에이전트 사용을 암시하는 문구, 로컬 에이전트 설정/대화 기록, 민감한 보안 정보, 실제 토큰·키·인증 정보, 공개하면 안 되는 취약점 세부 내용이 포함되지 않게 한다.
 
 ## Communication Rules
 
@@ -114,6 +133,7 @@ MyLink는 단순 링크 모음 페이지가 아니라, 개인의 정체성과 �
 
 - Next.js 프로젝트 구조와 라우트 규칙
 - `package.json`의 추가 검증 스크립트: `lint`, `typecheck`, `test`
+- shadcn/ui 설치와 테마 구성
 - Firebase SDK 초기화 코드
 - Firebase Emulator 기반 로컬 검증
 - Firestore Security Rules 파일과 배포 절차
@@ -125,8 +145,6 @@ MyLink는 단순 링크 모음 페이지가 아니라, 개인의 정체성과 �
 
 아래 항목은 아직 결정되지 않았다.
 
-- 스타일링 방식
-- Firebase Authentication 구성 방식
 - Firestore 데이터 모델 세부 구조
 - Firebase Storage 구성 방식
 - 이미지 업로드 및 저장 방식
