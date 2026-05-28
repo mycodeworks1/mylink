@@ -64,7 +64,7 @@ MyLink는 단순 링크 모음 페이지가 아니라, 개발자의 정체성과
 
 - 확정된 핵심 스택은 Next.js, Firebase, Vercel이다.
 - 인증은 Firebase Authentication의 Google 소셜 로그인만 사용한다.
-- 디자인 컴포넌트는 shadcn/ui를 최대한 활용하되, 최종 화면에서는 MyLink만의 변주를 적용한다.
+- 디자인 컴포넌트는 shadcn/ui를 최대한 활용한다. 컴포넌트의 세부 radius, size, state, primitive 동작은 shadcn/ui 기본값을 우선하고, MyLink만의 변주는 테마 토큰, 정보 밀도, 레이아웃, 색상 조합 수준에서 적용한다.
 - 세부 구현 방식이 정해지기 전까지는 확정된 범위 밖의 보조 라이브러리에 강하게 결합된 구조를 만들지 않는다.
 - 구현 시 기존 코드 스타일과 폴더 구조가 생기면 그 패턴을 우선 따른다.
 - 사용자 데이터는 계정 단위로 분리되는 것을 전제로 설계한다.
@@ -123,6 +123,7 @@ MyLink는 단순 링크 모음 페이지가 아니라, 개발자의 정체성과
 - `docs/decisions.md`: 기술 선택과 변경 이유 기록
 - `docs/firebase-security.md`: Firebase 보안 모델 초안
 - `docs/firestore-model.md`: Firebase/Firestore 데이터 모델링 계획
+- `docs/legacy-current-state.md`: 현재 화면 프로토타입과 결정사항 legacy 스냅샷
 - `handoff.md`: 에이전트 간 작업 인수인계 기록
 
 패키지 설치 후 적용한 공통 장치:

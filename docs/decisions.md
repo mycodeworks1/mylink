@@ -4,12 +4,14 @@
 
 ## Confirmed
 
-- App framework: Next.js
+- App framework: Next.js (App Router)
+- Language: TypeScript
+- Styling: Tailwind CSS v4
 - Backend platform: Firebase
 - Deployment: Vercel
 - Package manager: npm
 - Authentication provider: Firebase Authentication Google social login only
-- UI components: shadcn/ui를 최대한 활용하고 최종 화면에서 MyLink만의 변주 적용
+- UI components: shadcn/ui(base-nova / Base UI)를 최대한 활용하고, 세부 radius/size/state는 shadcn/ui 기본값 우선
 - Public profile URL: `username` 핸들 기반 `/{username}`
 - GitHub API access: 서버 PAT로 인증한 공개 repository 조회 (미인증 60req/시 의존 금지)
 - Firestore model: `users/{uid}` 비공개 계정 문서와 `publicProfiles/{uid}` 퍼블릭 뷰어 문서/하위 컬렉션 분리
@@ -19,8 +21,6 @@
 
 ## Pending
 
-- Next.js App Router 사용 여부
-- TypeScript 사용 여부 (shadcn/ui 사용으로 TypeScript 전제가 유력)
 - Firebase Storage path structure
 - Firebase Security Rules 세부 정책
 - 인증→서버 신뢰 경로 (ID 토큰 검증 vs 세션 쿠키)
@@ -69,7 +69,8 @@ MyLink는 범용 개인 링크 허브가 아니라 개발자 특화 프로필 �
 ### 2026-05-28: UI component direction
 
 디자인 컴포넌트는 shadcn/ui를 최대한 활용한다.
-최종 화면에서는 shadcn/ui 기본 형태를 그대로 노출하기보다 MyLink의 개발자 프로필 서비스 성격에 맞게 색상, 밀도, 레이아웃, 상호작용에서 변주를 준다.
+컴포넌트의 세부 radius, size, state, primitive 동작은 shadcn/ui 기본값을 우선한다.
+MyLink의 개발자 프로필 서비스 성격에 맞는 변주는 테마 토큰, 정보 밀도, 레이아웃, 색상 조합 수준에서 적용한다.
 
 ### 2026-05-28: GitHub project import direction
 
@@ -111,3 +112,12 @@ MVP에서는 상세 클릭 이벤트 로그를 저장하지 않고 소유자 전
 공개 프로필의 링크 행에도 같은 방식으로 favicon을 표시한다.
 favicon URL은 Firestore에 저장하지 않고, 저장된 `urlHostname`에서 렌더링 시 파생한다.
 전체 URL의 path, query, fragment는 favicon 요청에 사용하지 않으며, 실패 시 기본 외부 링크 아이콘으로 대체한다.
+
+### 2026-05-29: Frontend scaffold (TypeScript + Tailwind + shadcn)
+
+UI 스캐폴드를 순수 JavaScript 프로토타입에서 `create-next-app` 기반 TypeScript + Tailwind CSS v4 + shadcn/ui 정식 구성으로 재정렬한다.
+App Router, TypeScript(strict), Tailwind v4, ESLint(eslint-config-next)를 확정한다.
+shadcn은 `base-nova` 프리셋(Base UI primitives, Lucide 아이콘)으로 초기화하며, Base UI 컴포넌트는 서버 컴포넌트에서 직접 사용 가능함을 빌드로 확인했다(`"use client"` 불필요).
+`shadcn` CLI는 런타임 의존성이 아니라 개발 도구이므로 `devDependencies`에 둔다.
+프로토타입의 웜/세이지 팔레트(주 색 `#287566`, 코퍼 `#a35e2a`, 배경 `#f7f5f1`)를 shadcn 테마 토큰에 매핑해 컴포넌트 외형을 기존 디자인과 일치시킨다.
+모든 데이터는 아직 `lib/mock-data.ts` 목업이며, Firebase 연동(인증·Firestore·Storage)과 클릭 집계 서버 경로는 다음 단계에서 구현한다.
