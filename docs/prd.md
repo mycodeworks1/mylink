@@ -1,7 +1,7 @@
 # MyLink PRD
 
 > 이 문서는 MyLink의 제품 요구사항을 정의한다. 작성 순서는 `prd.md` → `user-scenarios.md` → `wireframes.md`이며, 이 PRD가 이후 두 문서의 기준이 된다.
-> 기술 스택 결정과 변경 이력은 `docs/decisions.md`, 보안 모델은 `docs/firebase-security.md`, 구현 공정은 `todo.md`를 함께 참고한다.
+> 기술 스택 결정과 변경 이력은 `docs/decisions.md`, 보안 모델은 `docs/firebase-security.md`, 데이터 모델은 `docs/firestore-model.md`, 구현 공정은 `todo.md`를 함께 참고한다.
 
 ## 1. 제품 개요
 
@@ -53,7 +53,8 @@
 - 대표 프로젝트 카드 표시: 사용자가 등록한 프로젝트 중 공개 상태인 항목을 카드 형태로 노출한다. (MVP)
 - 대외활동/동아리 활동 표시: 사용자가 등록한 활동 중 공개 상태인 항목을 정렬 순서대로 노출. (MVP)
 - 링크 목록 표시: `isActive == true`인 링크만 정렬 순서대로 노출. (MVP)
-- 방문자 전용 읽기 화면: 공개 프로필은 다른 사람이 보는 화면이며, 수정/관리 UI를 노출하지 않는다. (MVP)
+- 링크 아이콘 표시: 활성 링크는 URL의 정규화된 도메인을 기준으로 Google Favicon API에서 가져온 아이콘을 제목 앞에 표시한다. 아이콘을 불러오지 못하면 기본 외부 링크 아이콘을 표시한다. (MVP)
+- 방문자 전용 퍼블릭 뷰어: 공개 프로필은 실제 방문자가 접근하는 읽기 전용 화면이며, MyPage 미리보기와 구분되는 독립 경로에서 수정/관리 UI를 노출하지 않는다. (MVP)
 - 공유 메타데이터: 공개 프로필은 이름·소개·이미지 기반 OG/Twitter 메타 태그와 적절한 `title`/`description`을 제공해, SNS·메신저에 붙였을 때 미리보기 카드가 뜨도록 한다. (MVP)
 - 모바일/태블릿/데스크톱 대응: 모바일 우선, 한 컬럼 기준에서 너비 확장. (MVP)
 - 공개 URL 체계: 공개 프로필은 핸들 기반 `/{username}` 경로를 사용한다. (MVP)
@@ -98,6 +99,7 @@
 - 링크 활성/비활성: 비활성 링크는 공개 페이지에 노출하지 않음. (MVP)
 - 링크 순서 변경: 정렬 순서(`sortOrder`)로 노출 순서 제어. (1차 출시)
 - 링크별 설명 표시: 링크 제목 아래 보조 설명 노출. (MVP)
+- 링크 아이콘 자동 표시: URL이 유효하면 hostname을 추출해 링크 관리 화면과 공개 프로필에서 사용할 favicon 미리보기를 제공한다. favicon URL은 저장값이 아니라 hostname에서 파생하며, 실패 시 기본 아이콘으로 대체한다. (MVP)
 
 ### 6.6 프로젝트 포트폴리오 관리
 
@@ -152,8 +154,9 @@
 - 핸들(username) 유일성: 핸들은 전역 유일해야 하며, 예약어 차단과 허용 문자(소문자·숫자·하이픈 등) 규칙을 적용한다. 핸들→`uid` 매핑은 별도 인덱스로 관리한다.
 - 필드 제약(구현 시 확정할 권장값): 이름 ≤ 50자, 소개글 ≤ 300자, 스킬 태그 1개 ≤ 30자, 링크 제목 ≤ 60자, 링크/프로젝트/활동 설명 ≤ 300자, 활동/단체명 ≤ 60자, 활동 역할 ≤ 40자. URL은 `http(s)` 스킴만 허용한다.
 - 사용자당 쿼터(권장값): 스킬 태그 ≤ 20개, 링크 ≤ 50개, 프로젝트 ≤ 50개, 대외활동 ≤ 50개. 읽기량 폭주와 남용을 방지하기 위해 상한을 둔다.
-- 공개되는 정보: 이름, 소개글, 프로필 이미지, 스킬 태그, 활성 링크(제목·URL·설명), 사용자가 공개로 선택한 프로젝트 카드(제목·요약·설명·기술 스택·GitHub URL·데모 URL), 활성 대외활동(활동/단체명·역할·기간·설명·관련 링크). 클릭 처리에 필요한 최소 식별자.
+- 공개되는 정보: 이름, 소개글, 프로필 이미지, 스킬 태그, 활성 링크(제목·URL·설명·URL hostname 기반 아이콘 표시 정보), 사용자가 공개로 선택한 프로젝트 카드(제목·요약·설명·기술 스택·GitHub URL·데모 URL), 활성 대외활동(활동/단체명·역할·기간·설명·관련 링크). 클릭 처리에 필요한 최소 식별자.
 - 비공개로 유지되는 정보: 이메일, 인증 정보, GitHub 후보 repository 목록 중 저장하지 않은 항목, 비활성 링크, 비활성 프로젝트, 비활성 대외활동, 링크별/프로젝트별 클릭 수 등 통계, 계정 메타데이터.
+- 데이터 분리 원칙: Firestore는 문서 일부 필드만 안전하게 공개하는 방식에 의존하지 않는다. 비공개 계정 데이터(`users/{uid}`)와 퍼블릭 뷰어 데이터(`publicProfiles/{uid}` 및 하위 컬렉션)는 문서/컬렉션 수준에서 분리한다. 구체 모델은 `docs/firestore-model.md`를 따른다.
 - 삭제 시 처리 방식: 링크·프로젝트·활동·스킬 삭제 시 해당 문서를 제거한다. 관련 집계 카운트는 함께 정리한다. 삭제된 항목에 대한 클릭 시도는 정상 처리되지 않는다.
 - 계정 탈퇴 시 처리 방식: 사용자 문서, 스킬, 링크, 프로젝트, 대외활동, 통계, Storage 이미지를 모두 삭제하고, 핸들→`uid` 인덱스는 제거하되 기존 핸들은 보류 상태로 전환한다(연쇄 삭제). 일괄 삭제는 서버에서 수행한다.
 - `uid` 기준 소유권 검증이 필요한 데이터: 사용자 프로필 문서, 스킬, 링크 문서, 프로젝트 문서, 대외활동 문서, 프로필 이미지 Storage 경로. 공개 방문자의 클릭 수 증가는 `uid` 인증 없이 대상 링크/프로젝트의 공개 상태와 유효성을 서버에서 확인한 뒤 처리한다. 자세한 규칙은 `docs/firebase-security.md`를 따른다.
@@ -201,7 +204,8 @@ MyLink는 신뢰감 있고 업무 친화적인 개발자 프로필 허브를 지
 - 인증→서버 신뢰 경로(권장안): Next.js App Router 환경에서는 Firebase ID 토큰을 세션 쿠키로 교환하고, 서버 액션/API Route에서 Admin SDK로 쿠키를 검증해 `uid`를 얻는 방식을 권장한다. 구현 시 최종 확정한다. CRUD 보안은 인증된 `uid`에 의존하고, 공개 클릭 카운트는 인증이 아니라 대상 링크/프로젝트의 공개 상태와 유효성 검증에 의존한다.
 - 공유 표면(OG/SEO)(권장안): Next.js의 동적 메타데이터로 핸들별 `title`/`description`을 생성하고, OG 이미지는 동적 생성(`ImageResponse` 등)을 권장한다. 구현 시 정적 폴백 여부를 확정한다.
 - Firebase 보안: Security Rules가 아직 실제 코드로 작성되지 않았다. `docs/firebase-security.md` 초안 기준으로 구현 시 확정.
-- Firestore 데이터 모델: `todo.md`의 USERS/LINKS/PROJECTS/CLICK_EVENTS 초안을 재검토하고 SKILLS·ACTIVITIES를 추가해야 한다. USERS에는 `username`(핸들), 스킬 태그(정렬 가능한 배열 또는 서브컬렉션), 프로필 공개 여부 필드가 필요하다. PROJECTS는 GitHub 원본 식별자(repo id·fullName·stars·language·topics·htmlUrl·homepage)와 사용자 편집값(title·summary·description·techStack·demoUrl·isActive·isFeatured·sortOrder·clickCount)을 함께 담는다. `isFeatured`는 공개 프로필 우선 노출(대표 프로젝트) 지정에 사용한다. 프로젝트 클릭 수는 GitHub 버튼과 데모 버튼을 구분하지 않는 단일 카운트로 관리한다. ACTIVITIES는 활동/단체명·역할·기간(시작·종료)·설명·관련 URL·isActive·sortOrder를 담는다. CLICK_EVENTS(이벤트 로그)는 MVP에서 보류하고 집계 카운트만 사용하는 것을 권장.
+- Firestore 데이터 모델(초안 확정): 비공개 계정 문서 `users/{uid}`, 핸들 인덱스 `handles/{username}`, 퍼블릭 뷰어 문서 `publicProfiles/{uid}`와 하위 컬렉션 `skills`, `links`, `projects`, `activities`를 사용한다. 링크는 `urlHostname`을 저장해 Google Favicon API 표시 URL을 파생하고, favicon URL 자체는 저장하지 않는다. PROJECTS는 GitHub 원본 식별자(repo id·fullName·stars·language·topics·htmlUrl·homepage)와 사용자 편집값(title·summary·description·techStack·demoUrl·isActive·isFeatured·sortOrder)을 함께 담는다. 링크/프로젝트 클릭 수는 퍼블릭 문서에 두지 않고 소유자 전용 `users/{uid}/linkStats`, `users/{uid}/projectStats`에 저장한다. 프로젝트 클릭 수는 GitHub 버튼과 데모 버튼을 구분하지 않는 단일 카운트로 관리한다. CLICK_EVENTS(이벤트 로그)는 MVP에서 보류하고 집계 카운트만 사용한다. 세부 계획은 `docs/firestore-model.md`를 따른다.
+- Google Favicon API 의존성: 외부 API 장애, 아이콘 누락, 잘못된 도메인 아이콘, 응답 지연 가능성이 있다. 구현 시 전체 URL이 아니라 정규화된 hostname만 사용하고, 실패 시 기본 아이콘을 표시한다. 브라우저 직접 호출과 서버 프록시/캐시는 개인정보·성능 영향을 비교해 구현 시 확정한다.
 - GitHub API 연동(확정): MVP는 서버 PAT로 인증한 공개 repository 조회 기반으로 구현한다(시간당 5,000회). `.env`에 GitHub 토큰을 둔다. GitHub OAuth(본인 검증)·private repository 조회·자동 동기화 정책은 추후 확정한다.
 - GitHub 데이터 신선도: 가져온 stars·설명 등은 가져온 시점의 스냅샷이며, 자동 갱신은 MVP 범위 밖이다.
 - Firebase Storage 이미지 업로드: 경로 분리(`users/{uid}/...`), 용량·형식 제한, 공개 읽기 범위 미정.

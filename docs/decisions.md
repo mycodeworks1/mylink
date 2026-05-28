@@ -12,6 +12,8 @@
 - UI components: shadcn/ui를 최대한 활용하고 최종 화면에서 MyLink만의 변주 적용
 - Public profile URL: `username` 핸들 기반 `/{username}`
 - GitHub API access: 서버 PAT로 인증한 공개 repository 조회 (미인증 60req/시 의존 금지)
+- Firestore model: `users/{uid}` 비공개 계정 문서와 `publicProfiles/{uid}` 퍼블릭 뷰어 문서/하위 컬렉션 분리
+- Link favicon: Google Favicon API를 hostname 기반으로 사용하고 favicon URL은 저장하지 않음
 - Common agent guide: `AGENTS.md`
 - Claude guide: `CLAUDE.md` only references `AGENTS.md`
 
@@ -19,12 +21,13 @@
 
 - Next.js App Router 사용 여부
 - TypeScript 사용 여부 (shadcn/ui 사용으로 TypeScript 전제가 유력)
-- Firestore collection structure
 - Firebase Storage path structure
 - Firebase Security Rules 세부 정책
 - 인증→서버 신뢰 경로 (ID 토큰 검증 vs 세션 쿠키)
+- 공개 뷰어 데이터 읽기 경로 (서버 Admin SDK 경유 vs 클라이언트 공개 Rules 직접 읽기)
 - OG/소셜 카드 이미지 생성 방식 (정적 vs 동적)
-- 핸들 변경 정책과 예약어 목록
+- 핸들 보류 기간과 예약어 상세 목록
+- Google Favicon API 호출 방식 (브라우저 직접 호출 vs 서버 프록시/캐시)
 - 테스트 도구
 - CI 구성
 
@@ -88,3 +91,23 @@ MVP는 공개 repository 조회 기반으로 시작하며, GitHub OAuth와 priva
 GitHub repository 조회는 서버에서 GitHub PAT로 인증해 수행한다(시간당 5,000회).
 미인증 호출은 시간당 60회/IP로 제한되어 서버 IP를 공유하는 운영 환경에서 즉시 한계에 도달하므로 의존하지 않는다.
 토큰은 서버 전용 환경 변수로 관리한다.
+
+### 2026-05-29: Firestore public/private data split
+
+Firestore Rules는 문서 일부 필드만 공개하는 모델에 적합하지 않으므로 비공개 계정 데이터와 퍼블릭 뷰어 데이터를 분리한다.
+비공개 계정 문서는 `users/{uid}`에 두고, 방문자가 보는 공개 데이터는 `publicProfiles/{uid}` 및 하위 컬렉션 `skills`, `links`, `projects`, `activities`에 둔다.
+공개 URL `/{username}`은 `handles/{username}` 인덱스로 `uid`를 해석한 뒤 `publicProfiles/{uid}`를 조회한다.
+세부 컬렉션과 필드는 `docs/firestore-model.md`를 기준으로 한다.
+
+### 2026-05-29: Click event storage policy
+
+MVP에서는 상세 클릭 이벤트 로그를 저장하지 않고 소유자 전용 `linkStats`/`projectStats` 집계 카운트만 사용한다.
+링크 클릭과 프로젝트 클릭은 서버 리다이렉트/API 경로에서 대상 공개 상태와 URL 유효성을 검증한 뒤 `FieldValue.increment`로 처리한다.
+프로젝트 클릭 수는 GitHub CTA와 데모 CTA를 구분하지 않는 단일 카운트로 유지한다.
+
+### 2026-05-29: Link favicon display
+
+링크 URL 입력 시 URL에서 hostname을 추출해 Google Favicon API 기반 아이콘 미리보기를 제공한다.
+공개 프로필의 링크 행에도 같은 방식으로 favicon을 표시한다.
+favicon URL은 Firestore에 저장하지 않고, 저장된 `urlHostname`에서 렌더링 시 파생한다.
+전체 URL의 path, query, fragment는 favicon 요청에 사용하지 않으며, 실패 시 기본 외부 링크 아이콘으로 대체한다.

@@ -122,6 +122,7 @@ MyLink는 단순 링크 모음 페이지가 아니라, 개발자의 정체성과
 - `.gitignore`: 로컬 환경 변수와 빌드 산출물 제외
 - `docs/decisions.md`: 기술 선택과 변경 이유 기록
 - `docs/firebase-security.md`: Firebase 보안 모델 초안
+- `docs/firestore-model.md`: Firebase/Firestore 데이터 모델링 계획
 - `handoff.md`: 에이전트 간 작업 인수인계 기록
 
 패키지 설치 후 적용한 공통 장치:
@@ -145,7 +146,6 @@ MyLink는 단순 링크 모음 페이지가 아니라, 개발자의 정체성과
 
 아래 항목은 아직 결정되지 않았다.
 
-- Firestore 데이터 모델 세부 구조
 - Firebase Storage 구성 방식
 - 이미지 업로드 및 저장 방식
 - 배포 세부 설정
