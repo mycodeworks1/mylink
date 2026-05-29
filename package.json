@@ -10,13 +10,24 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:env": "node scripts/check-firebase-env.mjs",
+    "check:env:emulator": "node scripts/check-firebase-env.mjs --emulator",
+    "smoke:firebase": "node scripts/smoke-firebase.mjs",
+    "smoke:firebase:emulator": "node scripts/smoke-firebase.mjs --emulator",
+    "emulators": "firebase emulators:start --project mylink-366e7 --only auth,firestore,storage",
+    "seed:emulator": "node scripts/seed-emulator.mjs",
+    "test:rules": "firebase emulators:exec --project mylink-rules-test --only firestore,storage \"vitest run tests/rules\"",
+    "deploy:rules": "firebase deploy --only firestore:rules,storage"
   },
   "keywords": [],
   "author": "",
   "license": "UNLICENSED",
   "dependencies": {
     "@base-ui/react": "^1.5.0",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "firebase": "^12.13.0",
@@ -28,15 +39,19 @@
     "tw-animate-css": "^1.4.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "19.2.15",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
+    "firebase-admin": "^13.10.0",
+    "firebase-tools": "^14.27.0",
     "shadcn": "^4.8.2",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vercel": "^54.5.1"
+    "vercel": "^54.5.1",
+    "vitest": "^4.1.7"
   }
 }

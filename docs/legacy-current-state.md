@@ -34,13 +34,15 @@
 
 ## 4. 현재 구현된 화면
 
-현재 화면은 Firebase 실연동 전 mock 기반 프로토타입이다.
+현재 화면은 mock 기반 프로토타입에서 Firebase 연동형 관리 화면으로 전환 중이다.
 
-- `/`: Google social login only 전제의 로그인/진입 화면
-- `/onboarding`: 핸들 생성 온보딩 화면
-- `/mypage`: 소유자 전용 관리 화면 mock
-- `/{username}`: 방문자용 퍼블릭 뷰어 mock
-- `/r/{id}`: 링크/프로젝트 클릭 리다이렉트 검증 상태 화면 mock
+- `/`: Firebase Authentication Google popup 로그인 및 서버 세션 생성
+- `/onboarding`: 로그인 사용자 핸들 생성 온보딩
+- `/mypage`: 소유자 전용 관리 화면, Firestore 데이터 조회, 프로필/스킬/링크/프로젝트/활동 관리, Storage 이미지 업로드
+- `/{username}`: Firestore 공개 프로필 서버 렌더링
+- `/r/{id}`: 링크/프로젝트 클릭 검증, 집계, 외부 URL 리다이렉트
+- `/api/auth/session`: ID 토큰 검증 및 HTTP-only 세션 쿠키 발급/삭제
+- `/api/github/repositories`: 서버 PAT 기반 GitHub 공개 repository 후보 조회
 - `/_not-found`: 없는 핸들/비공개/삭제 상태용 404 화면
 
 주요 파일:
@@ -49,13 +51,24 @@
 - `app/page.tsx`
 - `app/onboarding/page.tsx`
 - `app/mypage/page.tsx`
+- `app/mypage/actions.ts`
 - `app/[username]/page.tsx`
 - `app/r/[id]/page.tsx`
+- `app/api/auth/session/route.ts`
+- `app/api/github/repositories/route.ts`
 - `app/not-found.tsx`
 - `components/profile-view.tsx`
+- `components/login-panel.tsx`
+- `components/github-import-panel.tsx`
+- `components/profile-photo-uploader.tsx`
 - `components/brand-lockup.tsx`
 - `components/ui/*`
 - `app/globals.css`
+- `lib/firebase/*`
+- `firestore.rules`
+- `storage.rules`
+- `firebase.json`
+- `tests/rules/*`
 
 ## 5. 데이터 모델 방향
 
@@ -110,6 +123,7 @@
 
 - `npm run lint` 통과
 - `npm run build` 통과
+- `npm run test:rules` 통과
 - `git diff --check` 통과
 - 민감정보 스캔에서 실제 키/토큰은 발견되지 않음
 
@@ -122,17 +136,10 @@
 ## 8. 아직 남은 작업
 
 - Firebase 프로젝트 생성 및 환경 변수 확보
-- Firebase client/Admin SDK 초기화
-- Google social login 실제 구현
-- 핸들 생성, 예약어, 중복 검증, 보류 정책 서버 처리
-- Firestore CRUD 구현
-- Firestore Security Rules 작성
 - Firebase Emulator 기반 보안 테스트
-- GitHub API 서버 PAT 기반 repository 후보 조회
-- 프로젝트 선택 저장 및 사용자 편집값 반영
-- 링크 CRUD와 favicon 미리보기 실제 입력 흐름
-- 링크/프로젝트 클릭 카운트 서버 리다이렉트
-- Firebase Storage 프로필 이미지 업로드
+- 핸들 변경과 기존 핸들 reserved 전환 구현
+- 링크/프로젝트/활동 편집 UI 정돈
+- 실제 Firebase 프로젝트에서 Storage 업로드, GitHub import, 클릭 집계, 계정 탈퇴 end-to-end 검증
 - 배포 환경 변수와 Vercel 연결
 
 ## 9. 관련 문서
@@ -142,6 +149,7 @@
 - `docs/wireframes.md`: 화면 구조와 반응형 기준
 - `docs/firestore-model.md`: Firebase/Firestore 데이터 모델링 계획
 - `docs/firebase-security.md`: Firebase 보안 모델 초안
+- `docs/firebase-runtime.md`: Firebase 실연동/Emulator 실행 절차
 - `docs/decisions.md`: 결정 이력
 - `todo.md`: 구현 흐름과 ERD 요약
 - `handoff.md`: 다음 작업자용 인수인계

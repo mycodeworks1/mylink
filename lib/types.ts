@@ -21,6 +21,19 @@ export interface OwnerAccount {
   publicUrl: string;
 }
 
+export interface PublicProfileBundle {
+  profile: PublicProfile;
+  skills: string[];
+  links: Link[];
+  projects: Project[];
+  activities: Activity[];
+}
+
+export interface OwnerProfileBundle extends PublicProfileBundle {
+  owner: OwnerAccount;
+  stats: OwnerStats;
+}
+
 export interface Skill {
   label: string;
 }
@@ -36,24 +49,27 @@ export interface RawLink {
 export interface Link extends RawLink {
   sortOrder: number;
   urlHostname: string;
+  clickCount: number;
 }
 
 export interface Project {
   id: string;
-  source: string;
-  githubFullName: string;
-  githubUrl: string;
-  githubLanguage: string;
-  githubStars: number;
-  githubForks: number;
-  githubTopics: string[];
   title: string;
   summary: string;
   description: string;
   techStack: string[];
+  githubUrl: string;
   demoUrl: string;
   isActive: boolean;
   isFeatured: boolean;
+  sortOrder?: number;
+  clickCount: number;
+  // 수동 입력 모델에서 선택적으로만 채워지는 표시용 필드
+  githubFullName?: string;
+  githubLanguage?: string;
+  githubStars?: number;
+  githubForks?: number;
+  githubTopics?: string[];
 }
 
 export interface Activity {
@@ -64,16 +80,7 @@ export interface Activity {
   description: string;
   url: string;
   isActive: boolean;
-}
-
-export interface GithubCandidate {
-  id: string;
-  fullName: string;
-  description: string;
-  language: string;
-  stars: number;
-  topics: string[];
-  status: string;
+  sortOrder?: number;
 }
 
 export interface OwnerStats {

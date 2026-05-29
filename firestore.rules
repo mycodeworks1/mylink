@@ -1,0 +1,118 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function publicProfile(uid) {
+      return get(/databases/$(database)/documents/publicProfiles/$(uid));
+    }
+
+    function isPublicProfile(uid) {
+      return publicProfile(uid).data.isPublic == true;
+    }
+
+    function activeNameClaim(uid, name, claimType) {
+      return name is string
+        && existsAfter(/databases/$(database)/documents/nameClaims/$(name))
+        && getAfter(/databases/$(database)/documents/nameClaims/$(name)).data.uid == uid
+        && getAfter(/databases/$(database)/documents/nameClaims/$(name)).data.type == claimType
+        && getAfter(/databases/$(database)/documents/nameClaims/$(name)).data.status == 'active';
+    }
+
+    function activeHandle(uid, username) {
+      return username is string
+        && existsAfter(/databases/$(database)/documents/handles/$(username))
+        && getAfter(/databases/$(database)/documents/handles/$(username)).data.uid == uid
+        && getAfter(/databases/$(database)/documents/handles/$(username)).data.status == 'active'
+        && activeNameClaim(uid, username, 'handle');
+    }
+
+    function hasValidOwnedUsername(uid) {
+      return !request.resource.data.keys().hasAny(['username'])
+        || activeHandle(uid, request.resource.data.username);
+    }
+
+    // 방문자(미인증 포함)가 clickCount만 변경하도록 허용. 다른 필드 변경 차단.
+    function isClickCountOnly() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clickCount']);
+    }
+
+    match /handles/{username} {
+      allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.username == username
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'active'
+        && activeNameClaim(request.auth.uid, username, 'handle');
+      allow update: if isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == null
+        && request.resource.data.status == 'reserved';
+      allow delete: if false;
+    }
+
+    match /nameClaims/{name} {
+      allow read: if isSignedIn();
+      // 핸들과 Google ID 후보가 공유하는 create-only 예약 네임스페이스
+      allow create: if isSignedIn()
+        && request.resource.data.name == name
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'active'
+        && request.resource.data.type in ['handle', 'google'];
+      allow update: if isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.type == resource.data.type
+        && request.resource.data.uid == null
+        && request.resource.data.status == 'reserved';
+      allow delete: if isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.type == 'google';
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && hasValidOwnedUsername(uid);
+      allow delete: if isOwner(uid);
+    }
+
+    match /publicProfiles/{uid} {
+      allow read: if resource.data.isPublic == true || isOwner(uid);
+      allow create, update: if isOwner(uid) && hasValidOwnedUsername(uid);
+      allow delete: if isOwner(uid);
+
+      match /skills/{skillId} {
+        allow read: if isOwner(uid) || isPublicProfile(uid);
+        allow write: if isOwner(uid);
+      }
+
+      match /links/{linkId} {
+        allow read: if isOwner(uid) || (isPublicProfile(uid) && resource.data.isActive == true);
+        allow create, delete: if isOwner(uid);
+        allow update: if isOwner(uid) || isClickCountOnly();
+      }
+
+      match /projects/{projectId} {
+        allow read: if isOwner(uid) || (isPublicProfile(uid) && resource.data.isActive == true);
+        allow create, delete: if isOwner(uid);
+        allow update: if isOwner(uid) || isClickCountOnly();
+      }
+
+      match /activities/{activityId} {
+        allow read: if isOwner(uid) || (isPublicProfile(uid) && resource.data.isActive == true);
+        allow write: if isOwner(uid);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

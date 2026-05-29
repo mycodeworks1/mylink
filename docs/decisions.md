@@ -16,19 +16,21 @@
 - GitHub API access: 서버 PAT로 인증한 공개 repository 조회 (미인증 60req/시 의존 금지)
 - Firestore model: `users/{uid}` 비공개 계정 문서와 `publicProfiles/{uid}` 퍼블릭 뷰어 문서/하위 컬렉션 분리
 - Link favicon: Google Favicon API를 hostname 기반으로 사용하고 favicon URL은 저장하지 않음
+- Server trust path: Firebase ID 토큰으로 세션 쿠키를 만들고, Next.js 서버 라우트/서버 액션에서 Admin SDK로 검증
+- Public viewer read path: 서버 Admin SDK가 `handles/{username}`과 `publicProfiles/{uid}`를 조회해 렌더링
+- Click count path: `/r/{id}` 서버 라우트가 공개 상태와 URL을 검증한 뒤 소유자 전용 통계 문서에 증가
+- Firebase Rules: `firestore.rules`, `storage.rules`, `firebase.json`으로 기본 정책 관리
+- Client Firestore writes: 허용하지 않음. 모든 Firestore 쓰기는 서버 세션 검증 후 Admin SDK로 처리
+- Profile image upload: Firebase Storage `users/{uid}/profile/avatar/{fileName}`에 클라이언트 업로드 후 서버 액션으로 공개 `photoURL` 저장
+- Rules testing: Firebase Emulator + `@firebase/rules-unit-testing` + Vitest
 - Common agent guide: `AGENTS.md`
 - Claude guide: `CLAUDE.md` only references `AGENTS.md`
 
 ## Pending
 
-- Firebase Storage path structure
-- Firebase Security Rules 세부 정책
-- 인증→서버 신뢰 경로 (ID 토큰 검증 vs 세션 쿠키)
-- 공개 뷰어 데이터 읽기 경로 (서버 Admin SDK 경유 vs 클라이언트 공개 Rules 직접 읽기)
 - OG/소셜 카드 이미지 생성 방식 (정적 vs 동적)
-- 핸들 보류 기간과 예약어 상세 목록
 - Google Favicon API 호출 방식 (브라우저 직접 호출 vs 서버 프록시/캐시)
-- 테스트 도구
+- 정렬 UI와 편집 UI 정돈
 - CI 구성
 
 ## Decision Log
@@ -85,7 +87,7 @@ MVP는 공개 repository 조회 기반으로 시작하며, GitHub OAuth와 priva
 공개 프로필 URL은 `username` 핸들 기반 `/{username}`으로 한다.
 공유 친화성이 `uid` 기반보다 높기 때문이며, 가입 직후 핸들 선택 온보딩 단계를 둔다.
 핸들은 전역 유일해야 하고 예약어 차단·허용 문자 규칙·변경 정책이 필요하며, 핸들→`uid` 매핑 인덱스를 둔다.
-핸들 변경 또는 계정 탈퇴 시 기존 핸들은 즉시 재사용 가능하게 해제하지 않고 보류 기간을 둔다.
+핸들 변경 또는 계정 탈퇴 시 기존 핸들은 즉시 재사용 가능하게 해제하지 않고 90일 보류 기간을 둔다.
 
 ### 2026-05-28: GitHub API access via server PAT
 
@@ -121,3 +123,34 @@ shadcn은 `base-nova` 프리셋(Base UI primitives, Lucide 아이콘)으로 초�
 `shadcn` CLI는 런타임 의존성이 아니라 개발 도구이므로 `devDependencies`에 둔다.
 프로토타입의 웜/세이지 팔레트(주 색 `#287566`, 코퍼 `#a35e2a`, 배경 `#f7f5f1`)를 shadcn 테마 토큰에 매핑해 컴포넌트 외형을 기존 디자인과 일치시킨다.
 모든 데이터는 아직 `lib/mock-data.ts` 목업이며, Firebase 연동(인증·Firestore·Storage)과 클릭 집계 서버 경로는 다음 단계에서 구현한다.
+
+### 2026-05-29: Firebase server integration baseline
+
+`firebase-admin`을 추가하고 Next.js 서버 라우트/서버 액션에서 세션 쿠키 검증, Firestore 조회/쓰기, 클릭 카운트 증가를 처리하는 기준 구조를 만든다.
+클라이언트는 Firebase Auth Google popup으로 ID 토큰을 얻고 `/api/auth/session`에 전달한다.
+서버는 ID 토큰을 검증해 `mylink_session` HTTP-only 쿠키를 발급하고, 최초 로그인 시 `users/{uid}` 비공개 계정 문서를 seed한다.
+온보딩은 `handles/{username}` 전역 인덱스와 `publicProfiles/{uid}` 공개 프로필을 트랜잭션으로 생성한다.
+공개 뷰어 `/{username}`은 Admin SDK로 handle을 해석한 뒤 공개 프로필 및 하위 컬렉션을 서버에서 읽어 렌더링한다.
+`/r/{id}`는 대상 문서의 공개 상태, 활성 여부, URL 유효성을 확인한 뒤 `users/{uid}/linkStats` 또는 `users/{uid}/projectStats`에 카운트를 증가시키고 대상 URL로 이동한다.
+리다이렉트 URL은 `profile={username}`을 함께 전달하고, 서버는 `handles/{username}`으로 소유자 `uid`를 확정한 뒤 해당 사용자의 하위 컬렉션에서만 대상을 찾는다. 항목 ID만으로 collection group 전역 검색하지 않는다.
+
+### 2026-05-29: MyPage Firebase CRUD baseline
+
+MyPage의 주요 관리 흐름을 Firestore/Storage에 연결한다.
+프로필 텍스트, 스킬, 링크, GitHub 기반 프로젝트, 활동은 서버 액션에서 세션 쿠키를 검증한 뒤 Admin SDK로 쓰고, 공개 뷰어는 같은 `publicProfiles/{uid}` 하위 컬렉션을 서버에서 읽는다.
+GitHub repository 후보 조회는 `/api/github/repositories`에서 서버 전용 `GITHUB_TOKEN`으로 호출하고, 사용자가 선택한 repository만 프로젝트 문서로 저장한다.
+프로필 이미지는 Firebase Storage의 `users/{uid}/profile/avatar/{fileName}` 경로에 업로드하고, 다운로드 URL만 `users/{uid}`와 `publicProfiles/{uid}`에 저장한다.
+Firestore Rules는 클라이언트 직접 쓰기를 막고, 공개/소유자 읽기만 허용하는 방어선으로 둔다.
+
+### 2026-05-29: Account deletion and ordering
+
+링크, 프로젝트, 활동은 `sortOrder`를 기준으로 서버 액션에서 위/아래 이동을 처리한다.
+계정 탈퇴는 서버에서 공개 프로필 하위 컬렉션, 소유자 통계, Storage `users/{uid}/` prefix, Firebase Auth 사용자를 삭제하고 현재 핸들은 90일 `reserved`로 전환한다.
+프로필 이미지 교체 시 `users/{uid}.photoStoragePath`를 기준으로 이전 Storage 파일을 삭제한다.
+
+### 2026-05-29: Firebase Rules tests
+
+Firestore와 Storage Rules를 Firebase Emulator에서 검증하는 `npm run test:rules` 스크립트를 추가한다.
+Firestore 테스트는 공개 프로필 읽기, 소유자 전용 사용자/통계 읽기, 비활성/비공개 데이터 차단, 모든 클라이언트 쓰기 차단을 검증한다.
+Storage 테스트는 소유자 이미지 업로드, 공개 이미지 읽기, 타인 업로드/비이미지/허용되지 않은 경로 차단을 검증한다.
+로컬 Java가 17이므로 Java 21을 요구하는 `firebase-tools` 15.x 대신 14.27.0으로 고정한다.

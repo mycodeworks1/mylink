@@ -21,6 +21,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+firestore-debug.log*
+firebase-debug.log*
+ui-debug.log*
 
 # local AI agent artifacts
 .codex/
@@ -34,6 +37,10 @@ pnpm-debug.log*
 *.prompt.history
 *.agent.log
 *.ai.log
+
+# firebase service account keys (secrets — never commit)
+*-adminsdk-*.json
+*serviceAccount*.json
 
 # system
 .DS_Store

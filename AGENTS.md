@@ -123,6 +123,7 @@ MyLink는 단순 링크 모음 페이지가 아니라, 개발자의 정체성과
 - `docs/decisions.md`: 기술 선택과 변경 이유 기록
 - `docs/firebase-security.md`: Firebase 보안 모델 초안
 - `docs/firestore-model.md`: Firebase/Firestore 데이터 모델링 계획
+- `docs/firebase-runtime.md`: Firebase 실연동과 Emulator 실행 절차
 - `docs/legacy-current-state.md`: 현재 화면 프로토타입과 결정사항 legacy 스냅샷
 - `handoff.md`: 에이전트 간 작업 인수인계 기록
 
@@ -130,16 +131,15 @@ MyLink는 단순 링크 모음 페이지가 아니라, 개발자의 정체성과
 
 - `package.json`: Next.js 기본 실행 스크립트 `dev`, `build`, `start`
 - `package-lock.json`: npm 의존성 잠금 파일
+- `firebase.json`: Firestore, Storage Rules와 Emulator 기본 포트
+- `firestore.rules`: 공개/소유자 데이터 접근 정책
+- `storage.rules`: 사용자 프로필 이미지 경로 정책
+- `lib/firebase/*`: Firebase client/Admin SDK, 세션, Firestore 데이터 접근 계층
+- `tests/rules/*`: Firebase Emulator 기반 Firestore/Storage Rules 테스트
 
 추후 패키지 설치 또는 프로젝트 초기화 후 적용할 장치:
 
-- Next.js 프로젝트 구조와 라우트 규칙
-- `package.json`의 추가 검증 스크립트: `lint`, `typecheck`, `test`
-- shadcn/ui 설치와 테마 구성
-- Firebase SDK 초기화 코드
-- Firebase Emulator 기반 로컬 검증
-- Firestore Security Rules 파일과 배포 절차
-- Storage Security Rules 파일과 이미지 업로드 검증
+- `package.json`의 추가 검증 스크립트: `typecheck`, `test`
 - Vercel 프로젝트 연결과 환경 변수 등록
 - CI 또는 Vercel 빌드 단계에서 lint/typecheck/build 자동 실행
 

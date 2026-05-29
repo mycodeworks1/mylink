@@ -79,6 +79,7 @@
   --accent-strong: #19594d;
   --surface-muted: #f1eee8;
   --danger-soft: #fff0ee;
+  --neo-highlight: #ffe66d;
 
   --chart-1: #287566;
   --chart-2: #a35e2a;
@@ -136,6 +137,10 @@
   }
   body {
     @apply bg-background text-foreground;
+    background-image:
+      linear-gradient(rgb(30 37 34 / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(30 37 34 / 0.045) 1px, transparent 1px);
+    background-size: 32px 32px;
   }
   html {
     @apply font-sans;

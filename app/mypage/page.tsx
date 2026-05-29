@@ -1,369 +1,339 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+"use client";
 
-import { BrandLockup } from "@/components/brand-lockup";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+
+import { AuthProvider, useAuth } from "@/components/auth-provider";
+import { ActivityCard } from "@/components/mypage/activity-card";
+import { ActivityPeriodPicker } from "@/components/mypage/activity-period-picker";
+import { AccountDangerZone } from "@/components/mypage/account-danger-zone";
+import { CollapsibleForm } from "@/components/mypage/collapsible-form";
+import { InlineProfileEditor } from "@/components/mypage/inline-profile-editor";
+import { ProjectCard } from "@/components/mypage/project-card";
+import { SortableLinkList } from "@/components/mypage/sortable-link-list";
+import { useOwnerData } from "@/components/mypage/use-owner-data";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { getFaviconUrl } from "@/lib/favicon";
 import {
-  githubCandidates,
-  ownerAccount,
-  ownerStats,
-} from "@/lib/owner-mock-data";
-import {
-  activities,
-  links,
-  publicProfile,
-  projects,
-  skills,
-} from "@/lib/mock-data";
-import { cn } from "@/lib/utils";
+  addActivity,
+  addLink,
+  addProject,
+  addSkill,
+  moveItem,
+  removeActivity,
+  removeLink,
+  removeProject,
+  removeSkill,
+  updateActivity,
+  updateLink,
+  updateProfile,
+  updateProject,
+  uploadProfilePhoto,
+} from "@/lib/firebase/data-client";
 
-interface StatCardProps {
-  label: string;
-  value: string | number;
+function toStringArray(value: FormDataEntryValue | null) {
+  return String(value ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
-function StatCard({ label, value }: StatCardProps) {
+function SectionHeader({ kicker, title }: { kicker: string; title: string }) {
   return (
-    <div className="grid gap-1 rounded-lg border bg-card p-3.5">
-      <span className="text-xs font-extrabold text-muted-foreground">
-        {label}
-      </span>
-      <strong className="text-xl font-bold">{value}</strong>
+    <div className="grid gap-1">
+      <p className="text-xs font-extrabold uppercase text-copper">{kicker}</p>
+      <h2 className="text-xl font-bold">{title}</h2>
     </div>
   );
 }
 
-interface KickerProps {
-  children: React.ReactNode;
-}
+function MyPageContent() {
+  const router = useRouter();
+  const { user, loading, signOutUser } = useAuth();
+  const owner = useOwnerData(user?.uid);
 
-function Kicker({ children }: KickerProps) {
+  useEffect(() => {
+    if (loading) return;
+    if (!user) {
+      router.replace("/");
+      return;
+    }
+    if (!owner.loading && !owner.isOnboarded) {
+      router.replace("/onboarding");
+    }
+  }, [loading, user, owner.loading, owner.isOnboarded, router]);
+
+  if (loading || !user || owner.loading || !owner.profile || !owner.isOnboarded) {
+    return (
+      <main className="grid min-h-screen place-items-center px-4 py-8">
+        <p className="text-muted-foreground">불러오는 중…</p>
+      </main>
+    );
+  }
+
+  const { profile, skills, links, projects, activities } = owner;
+  const handleAddLink = (fd: FormData) =>
+    addLink(user.uid, {
+      title: String(fd.get("title") ?? ""),
+      url: String(fd.get("url") ?? ""),
+      description: String(fd.get("description") ?? ""),
+    });
+
+  const handleAddProject = (fd: FormData) =>
+    addProject(user.uid, {
+      title: String(fd.get("title") ?? ""),
+      summary: String(fd.get("summary") ?? ""),
+      description: String(fd.get("description") ?? ""),
+      techStack: toStringArray(fd.get("techStack")),
+      githubUrl: String(fd.get("githubUrl") ?? ""),
+      demoUrl: String(fd.get("demoUrl") ?? ""),
+    });
+
+  const handleAddActivity = (fd: FormData) =>
+    addActivity(user.uid, {
+      title: String(fd.get("title") ?? ""),
+      role: String(fd.get("role") ?? ""),
+      period: String(fd.get("period") ?? ""),
+      description: String(fd.get("description") ?? ""),
+      url: String(fd.get("url") ?? ""),
+    });
+
+  const handleSaveLink = (fd: FormData) =>
+    updateLink(user.uid, String(fd.get("linkId") ?? ""), {
+      title: String(fd.get("title") ?? ""),
+      url: String(fd.get("url") ?? ""),
+      description: String(fd.get("description") ?? ""),
+      isActive: fd.get("isActive") === "on",
+    });
+  const handleRemoveLink = (fd: FormData) =>
+    removeLink(user.uid, String(fd.get("linkId") ?? ""));
+
+  const handleSaveProject = (fd: FormData) =>
+    updateProject(user.uid, String(fd.get("projectId") ?? ""), {
+      title: String(fd.get("title") ?? ""),
+      summary: String(fd.get("summary") ?? ""),
+      description: String(fd.get("description") ?? ""),
+      techStack: toStringArray(fd.get("techStack")),
+      githubUrl: String(fd.get("githubUrl") ?? ""),
+      demoUrl: String(fd.get("demoUrl") ?? ""),
+      isActive: fd.get("isActive") === "on",
+      isFeatured: fd.get("isFeatured") === "on",
+    });
+  const handleRemoveProject = (fd: FormData) =>
+    removeProject(user.uid, String(fd.get("projectId") ?? ""));
+
+  const handleSaveActivity = (fd: FormData) =>
+    updateActivity(user.uid, String(fd.get("activityId") ?? ""), {
+      title: String(fd.get("title") ?? ""),
+      role: String(fd.get("role") ?? ""),
+      period: String(fd.get("period") ?? ""),
+      description: String(fd.get("description") ?? ""),
+      url: String(fd.get("url") ?? ""),
+      isActive: fd.get("isActive") === "on",
+    });
+  const handleRemoveActivity = (fd: FormData) =>
+    removeActivity(user.uid, String(fd.get("activityId") ?? ""));
+
+  const handleMove = (fd: FormData) =>
+    moveItem(
+      user.uid,
+      String(fd.get("collection") ?? "") as "links" | "projects" | "activities",
+      String(fd.get("itemId") ?? ""),
+      String(fd.get("direction") ?? "") as "up" | "down",
+    );
+
   return (
-    <p className="text-xs font-extrabold uppercase text-copper">{children}</p>
-  );
-}
-
-interface StatusBadgeProps {
-  children: React.ReactNode;
-}
-
-function StatusBadge({ children }: StatusBadgeProps) {
-  return (
-    <Badge className="rounded-full border-transparent bg-accent text-accent-foreground">
-      {children}
-    </Badge>
-  );
-}
-
-const navItems: { href: string; label: string; active?: boolean }[] = [
-  { href: "#home", label: "홈", active: true },
-  { href: "#profile", label: "프로필" },
-  { href: "#projects", label: "프로젝트" },
-  { href: "#links", label: "링크" },
-  { href: "#activities", label: "활동" },
-  { href: "#account", label: "계정" },
-];
-
-export const metadata: Metadata = {
-  title: "MyPage | MyLink",
-};
-
-export default function MyPage() {
-  const initial = publicProfile.displayName.charAt(0);
-
-  return (
-    <main className="grid min-h-screen lg:grid-cols-[236px_minmax(0,1fr)]">
-      <aside className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b bg-background/95 px-4 py-3 backdrop-blur lg:sticky lg:top-0 lg:h-screen lg:flex-col lg:items-stretch lg:justify-start lg:border-r lg:border-b-0 lg:py-[22px]">
-        <BrandLockup />
-        <nav
-          className="flex gap-1.5 overflow-x-auto lg:grid lg:gap-1"
-          aria-label="MyPage sections"
-        >
-          {navItems.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "rounded-lg px-2.5 py-2 text-sm font-extrabold text-muted-foreground hover:bg-accent hover:text-accent-strong",
-                item.active && "bg-accent text-accent-strong"
-              )}
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-      </aside>
-
-      <section className="mx-auto grid w-[min(100%,1040px)] gap-6 px-4 pb-14 pt-5 lg:px-8 lg:pt-8">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div className="grid gap-1">
-            <Kicker>Owner workspace</Kicker>
-            <h1 className="text-3xl font-bold">MyPage</h1>
-          </div>
-          <Link
-            href={publicProfile.publicUrl}
-            className={buttonVariants({ variant: "outline", size: "lg" })}
+    <main className="mx-auto grid w-[min(100%,1180px)] gap-7 px-4 pb-12 pt-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-10 lg:px-8">
+      {/* Settings / Actions Overlay Container */}
+      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+         <Link
+            href={`/${profile.username}`}
+            className={buttonVariants({ variant: "default", size: "sm" })}
+            target="_blank"
           >
             공개 프로필 보기
           </Link>
-        </header>
+          <button
+             onClick={() => { signOutUser(); router.push("/"); }}
+             className={buttonVariants({ variant: "destructive", size: "sm" })}
+          >
+            로그아웃
+          </button>
+      </div>
 
-        <section
-          id="home"
-          className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-[18px] scroll-mt-[88px]"
-        >
-          <div className="flex items-center gap-3">
-            <Avatar className="size-[58px]">
-              <AvatarImage src={publicProfile.photoURL} alt="" />
-              <AvatarFallback>{initial}</AvatarFallback>
-            </Avatar>
-            <div className="grid gap-1">
-              <h2 className="text-xl font-bold">{publicProfile.displayName}</h2>
-              <p className="text-muted-foreground">
-                @{publicProfile.username} · {publicProfile.publicUrl}
-              </p>
-            </div>
-          </div>
-          <div className="grid w-full grid-cols-2 gap-2.5 md:w-auto md:grid-cols-5">
-            <StatCard
-              label="프로필 완성도"
-              value={`${ownerStats.profileComplete}%`}
-            />
-            <StatCard label="스킬" value={ownerStats.skills} />
-            <StatCard label="프로젝트" value={ownerStats.projects} />
-            <StatCard label="링크" value={ownerStats.links} />
-            <StatCard label="활동" value={ownerStats.activities} />
-          </div>
-        </section>
+      <InlineProfileEditor
+        profile={profile}
+        skills={skills}
+        saveProfileAction={(fd) => updateProfile(user.uid, {
+          username: String(fd.get("username") ?? ""),
+          displayName: String(fd.get("displayName") ?? ""),
+          role: String(fd.get("role") ?? ""),
+          bio: String(fd.get("bio") ?? ""),
+          location: String(fd.get("location") ?? ""),
+        })}
+        uploadPhotoAction={async (fd) => {
+          const file = fd.get("photo");
+          if (file instanceof File) await uploadProfilePhoto(user.uid, file);
+        }}
+        addSkillAction={(fd) => addSkill(user.uid, String(fd.get("label") ?? ""))}
+        removeSkillAction={(fd) => removeSkill(user.uid, String(fd.get("label") ?? ""))}
+      />
 
-        <section id="profile" className="grid gap-3.5 scroll-mt-[88px]">
-          <div className="grid gap-1">
-            <Kicker>Profile</Kicker>
-            <h2 className="text-xl font-bold">프로필 및 스킬</h2>
-          </div>
-          <div className="grid gap-3.5 md:grid-cols-[minmax(0,1.25fr)_minmax(260px,0.75fr)]">
-            <div className="grid gap-3.5 rounded-lg border bg-card p-4">
-              <div className="grid gap-2">
-                <Label htmlFor="profile-name">이름</Label>
-                <Input id="profile-name" defaultValue={publicProfile.displayName} />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="profile-bio">소개글</Label>
-                <Textarea id="profile-bio" defaultValue={publicProfile.bio} rows={5} />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button size="lg">저장</Button>
-                <Button variant="outline">취소</Button>
-              </div>
-            </div>
-            <div className="grid gap-3.5 rounded-lg border bg-card p-4">
-              <div className="grid gap-2">
-                <Label htmlFor="profile-skill">스킬 태그</Label>
-                <Input id="profile-skill" defaultValue="Next.js" />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {skills.map((skill) => (
-                  <Badge
-                    key={skill}
-                    variant="secondary"
-                    className="rounded-full"
-                  >
-                    {skill}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="projects" className="grid gap-3.5 scroll-mt-[88px]">
-          <div className="flex items-center justify-between gap-4">
-            <div className="grid gap-1">
-              <Kicker>GitHub projects</Kicker>
-              <h2 className="text-xl font-bold">프로젝트 관리</h2>
-            </div>
-            <Button size="lg">GitHub에서 가져오기</Button>
-          </div>
-
-          <div className="grid gap-3 rounded-lg border bg-card p-4">
-            <div className="grid gap-2">
-              <Label htmlFor="github-username">GitHub username</Label>
-              <Input id="github-username" defaultValue="yoocheolmin" />
-            </div>
-            <div className="grid gap-2.5">
-              {githubCandidates.map((repo) => (
-                <article
-                  key={repo.id}
-                  className="grid items-center gap-3.5 rounded-lg border bg-card p-3.5 md:grid-cols-[minmax(0,1fr)_auto]"
-                >
-                  <div className="grid gap-1">
-                    <strong className="text-foreground">{repo.fullName}</strong>
-                    <p className="text-muted-foreground">{repo.description}</p>
-                    <small className="text-muted-foreground">
-                      {repo.language} · {repo.stars} stars ·{" "}
-                      {repo.topics.join(", ")}
-                    </small>
-                  </div>
-                  <StatusBadge>{repo.status}</StatusBadge>
-                </article>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid gap-2.5">
+      <div className="grid gap-8">
+        <section className="grid gap-3.5">
+          <SectionHeader kicker="Projects" title="대표 프로젝트" />
+          <div className="grid gap-3.5 md:grid-cols-2">
             {projects.map((project) => (
-              <article
+              <ProjectCard
                 key={project.id}
-                className="grid items-center gap-3.5 rounded-lg border bg-card p-3.5 md:grid-cols-[minmax(0,1fr)_auto]"
-              >
-                <div className="grid gap-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm text-muted-foreground">
-                      {project.githubFullName}
-                    </span>
-                    <StatusBadge>
-                      {project.isActive ? "활성" : "비활성"}
-                    </StatusBadge>
-                  </div>
-                  <h3 className="text-base font-semibold">{project.title}</h3>
-                  <p className="text-muted-foreground">{project.summary}</p>
-                </div>
-                <div className="flex gap-1.5">
-                  <Button variant="outline">수정</Button>
-                  <Button variant="destructive">삭제</Button>
-                </div>
-              </article>
+                project={project}
+                saveAction={handleSaveProject}
+                removeAction={handleRemoveProject}
+                moveAction={handleMove}
+              />
             ))}
+            <CollapsibleForm
+              triggerLabel="프로젝트"
+              submitLabel="프로젝트 저장"
+              action={handleAddProject}
+              formClassName="grid gap-3 md:grid-cols-2 md:col-span-2"
+            >
+              <div className="grid gap-2">
+                <Label htmlFor="new-project-title">제목</Label>
+                <Input id="new-project-title" name="title" required />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="new-project-tech">기술 스택</Label>
+                <Input
+                  id="new-project-tech"
+                  name="techStack"
+                  placeholder="Next.js, Firebase"
+                />
+              </div>
+              <div className="grid gap-2 md:col-span-2">
+                <Label htmlFor="new-project-summary">요약</Label>
+                <Input id="new-project-summary" name="summary" />
+              </div>
+              <div className="grid gap-2 md:col-span-2">
+                <Label htmlFor="new-project-description">설명</Label>
+                <Textarea id="new-project-description" name="description" rows={3} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="new-project-github">GitHub URL</Label>
+                <Input
+                  id="new-project-github"
+                  name="githubUrl"
+                  type="url"
+                  placeholder="https://github.com/owner/repo"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="new-project-demo">Demo URL</Label>
+                <Input id="new-project-demo" name="demoUrl" type="url" />
+              </div>
+            </CollapsibleForm>
           </div>
         </section>
 
-        <section id="links" className="grid gap-3.5 scroll-mt-[88px]">
-          <div className="flex items-center justify-between gap-4">
-            <div className="grid gap-1">
-              <Kicker>Links</Kicker>
-              <h2 className="text-xl font-bold">링크 관리</h2>
-            </div>
-            <Button size="lg">링크 추가</Button>
-          </div>
-          <div className="grid gap-2.5">
-            {links.map((link) => {
-              const faviconUrl = getFaviconUrl(link.urlHostname);
-
-              return (
-                <article
-                  key={link.id}
-                  className="grid items-center gap-3.5 rounded-lg border bg-card p-3.5 md:grid-cols-[42px_minmax(0,1fr)_auto]"
-                >
-                  <span
-                    className="grid size-10 place-items-center rounded-lg border bg-surface-muted"
-                    aria-hidden="true"
-                  >
-                    {faviconUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={faviconUrl} alt="" className="size-6" />
-                    ) : (
-                      <span>↗</span>
-                    )}
-                  </span>
-                  <div className="grid gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm text-muted-foreground">
-                        {link.urlHostname}
-                      </span>
-                      <StatusBadge>
-                        {link.isActive ? "활성" : "비활성"}
-                      </StatusBadge>
-                    </div>
-                    <h3 className="text-base font-semibold">{link.title}</h3>
-                    <p className="text-muted-foreground">{link.description}</p>
-                  </div>
-                  <div className="flex gap-1.5">
-                    <Button variant="outline">수정</Button>
-                    <Button variant="destructive">삭제</Button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        <section id="activities" className="grid gap-3.5 scroll-mt-[88px]">
-          <div className="flex items-center justify-between gap-4">
-            <div className="grid gap-1">
-              <Kicker>Activities</Kicker>
-              <h2 className="text-xl font-bold">활동 관리</h2>
-            </div>
-            <Button size="lg">활동 추가</Button>
-          </div>
+        <section className="grid gap-2.5">
+          <SectionHeader kicker="Activities" title="활동" />
           <div className="grid gap-2.5">
             {activities.map((activity) => (
-              <article
+              <ActivityCard
                 key={activity.id}
-                className="grid items-center gap-3.5 rounded-lg border bg-card p-3.5 md:grid-cols-[minmax(0,1fr)_auto]"
-              >
-                <div className="grid gap-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm text-muted-foreground">
-                      {activity.period}
-                    </span>
-                    <StatusBadge>
-                      {activity.isActive ? "활성" : "비활성"}
-                    </StatusBadge>
-                  </div>
-                  <h3 className="text-base font-semibold">{activity.title}</h3>
-                  <p className="text-muted-foreground">
-                    {activity.role} · {activity.description}
-                  </p>
-                </div>
-                <div className="flex gap-1.5">
-                  <Button variant="outline">수정</Button>
-                  <Button variant="destructive">삭제</Button>
-                </div>
-              </article>
+                activity={activity}
+                saveAction={handleSaveActivity}
+                removeAction={handleRemoveActivity}
+                moveAction={handleMove}
+              />
             ))}
+            <CollapsibleForm
+              triggerLabel="활동"
+              submitLabel="활동 저장"
+              action={handleAddActivity}
+              formClassName="grid gap-3 md:grid-cols-2"
+            >
+              <div className="grid gap-2">
+                <Label htmlFor="new-activity-title">활동명</Label>
+                <Input id="new-activity-title" name="title" required />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="new-activity-role">역할</Label>
+                <Input id="new-activity-role" name="role" />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="new-activity-period">기간</Label>
+                <ActivityPeriodPicker
+                  id="new-activity-period"
+                  name="period"
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="new-activity-url">URL</Label>
+                <Input id="new-activity-url" name="url" type="url" />
+              </div>
+              <div className="grid gap-2 md:col-span-2">
+                <Label htmlFor="new-activity-description">설명</Label>
+                <Textarea id="new-activity-description" name="description" rows={3} />
+              </div>
+            </CollapsibleForm>
           </div>
         </section>
 
-        <section id="account" className="grid gap-3.5 scroll-mt-[88px]">
-          <div className="grid gap-1">
-            <Kicker>Account</Kicker>
-            <h2 className="text-xl font-bold">계정</h2>
-          </div>
-          <div className="grid gap-3.5 rounded-lg border bg-card p-4">
-            <div className="grid gap-2">
-              <Label htmlFor="account-email">Google 계정</Label>
-              <Input id="account-email" defaultValue={ownerAccount.email} readOnly />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="account-handle">현재 핸들</Label>
-              <Input
-                id="account-handle"
-                defaultValue={ownerAccount.username}
-                readOnly
-              />
-            </div>
-            <div className="rounded-lg border border-[#f0c4bd] bg-danger-soft p-3 text-sm text-[#873131]">
-              계정 탈퇴는 사용자 문서, 공개 프로필, 링크, 프로젝트, 활동, 통계,
-              Storage 이미지를 서버에서 연쇄 삭제해야 합니다.
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline">로그아웃</Button>
-              <Button
-                variant="destructive"
-                className="bg-destructive text-white hover:bg-destructive/90"
-              >
-                계정 탈퇴
-              </Button>
-            </div>
+        <section className="grid gap-2.5">
+          <SectionHeader kicker="Links" title="링크" />
+          <div className="grid gap-2.5">
+            <SortableLinkList
+              initialLinks={links}
+              uid={user.uid}
+              saveAction={handleSaveLink}
+              removeAction={handleRemoveLink}
+            />
+            <CollapsibleForm
+              triggerLabel="링크"
+              submitLabel="링크 저장"
+              action={handleAddLink}
+              formClassName="grid gap-3 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)]"
+            >
+              <div className="grid gap-2">
+                <Label htmlFor="new-link-title">링크 제목</Label>
+                <Input id="new-link-title" name="title" placeholder="GitHub" required />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="new-link-url">URL</Label>
+                <Input
+                  id="new-link-url"
+                  name="url"
+                  type="url"
+                  placeholder="https://github.com/username"
+                  required
+                />
+              </div>
+              <div className="grid gap-2 md:col-span-2">
+                <Label htmlFor="new-link-description">설명</Label>
+                <Input
+                  id="new-link-description"
+                  name="description"
+                  placeholder="방문자에게 표시할 짧은 설명"
+                />
+              </div>
+            </CollapsibleForm>
           </div>
         </section>
-      </section>
+
+        <AccountDangerZone uid={user.uid} username={profile.username} />
+      </div>
     </main>
+  );
+}
+
+export default function MyPage() {
+  return (
+    <AuthProvider>
+      <MyPageContent />
+    </AuthProvider>
   );
 }
